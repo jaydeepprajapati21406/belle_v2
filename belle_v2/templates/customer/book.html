@@ -1,0 +1,75 @@
+{% extends "customer/base.html" %}
+{% block title %}Book Appointment{% endblock %}
+{% block content %}
+<div class="book-hero">
+  <div style="font-family:'Playfair Display',serif;font-size:28px;font-style:italic;margin-bottom:8px;">Book an Appointment</div>
+  <p style="opacity:.8;font-size:14px;">Choose your service and we'll take care of the rest</p>
+</div>
+<div class="container py-5" style="max-width:680px;">
+  <div class="book-card p-4 p-md-5">
+    <form method="post" action="{{ url_for('customer_book') }}">
+      <div class="row g-4">
+        <div class="col-12">
+          <label class="form-label">Choose Service *</label>
+          <select class="form-select" name="service_id" id="serviceSelect" required onchange="updatePrice()">
+            <option value="">Select a service…</option>
+            {% for cat in ['Hair','Skin','Nails','Waxing','Brows','Makeup'] %}
+            {% set cs = services|selectattr('category','equalto',cat)|list %}
+            {% if cs %}<optgroup label="{{ cat }}">
+            {% for s in cs %}<option value="{{ s.id }}" data-price="{{ s.price }}" data-dur="{{ s.duration }}" {{ 'selected' if preselect==s.id|string }}>{{ s.name }} — ₹{{ '{:,.0f}'.format(s.price) }} ({{ s.duration }}min)</option>{% endfor %}
+            </optgroup>{% endif %}
+            {% endfor %}
+          </select>
+          <div id="priceDisplay" class="price-display" style="display:none;"></div>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Choose Staff *</label>
+          <select class="form-select" name="staff_id" required>
+            <option value="">Any available staff…</option>
+            {% for s in staff %}<option value="{{ s.id }}">{{ s.name }} — {{ s.role }} (★{{ s.rating }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Preferred Date *</label>
+          <input class="form-control" type="date" name="appt_date" required min="{{ today.isoformat() if today else '' }}"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Preferred Time *</label>
+          <input class="form-control" type="time" name="appt_time" required min="09:00" max="19:00"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Your Phone</label>
+          <input class="form-control" type="text" name="phone" placeholder="For booking confirmation" value="{{ session.get('phone','') }}"/>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Special Requests</label>
+          <textarea class="form-control" name="notes" rows="3" placeholder="Any allergies, preferences or special requests…"></textarea>
+        </div>
+        <div class="col-12">
+          <div style="background:#fdf0f5;border-radius:12px;padding:16px;font-size:13px;color:#6b2d4e;margin-bottom:8px;">
+            <i class="bi bi-info-circle me-2"></i>Your appointment will be <strong>pending</strong> until confirmed by our team. We'll notify you shortly.
+          </div>
+          <button class="btn btn-primary w-100 py-3" style="font-size:15px;border-radius:12px;"><i class="bi bi-calendar-check me-2"></i>Confirm Booking</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const prices = {};
+document.querySelectorAll('#serviceSelect option[data-price]').forEach(opt => {
+  prices[opt.value] = { price: opt.dataset.price, dur: opt.dataset.dur };
+});
+function updatePrice() {
+  const val = document.getElementById('serviceSelect').value;
+  const el = document.getElementById('priceDisplay');
+  if (val && prices[val]) {
+    el.style.display = 'block';
+    el.innerHTML = '<strong>₹' + parseInt(prices[val].price).toLocaleString('en-IN') + '</strong> &nbsp;·&nbsp; <span style="font-size:16px;color:#9b7d8a;">⏱ ' + prices[val].dur + ' minutes</span>';
+  } else { el.style.display = 'none'; }
+}
+updatePrice();
+</script>
+{% endblock %}

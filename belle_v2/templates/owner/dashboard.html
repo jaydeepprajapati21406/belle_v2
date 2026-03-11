@@ -1,0 +1,91 @@
+{% extends "owner/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div><div class="section-title">Good day, {{ session.user_name }} 👑</div><div class="section-sub">Complete salon overview</div></div>
+</div>
+<div class="row g-3 mb-4">
+  {% for s in [
+    ('Today\'s Bookings', stats.today_appts, 'scheduled today', '#6b2d4e', '#fdf0f5', 'bi-calendar3-fill'),
+    ('Pending Confirm', stats.pending, 'awaiting confirmation', '#d97706', '#fff8e8', 'bi-hourglass-split'),
+    ('Revenue (Total)', '₹'+'{:,.0f}'.format(stats.revenue), 'from paid appointments', '#059669', '#ecfdf5', 'bi-currency-rupee'),
+    ('Total Customers', stats.total_customers, 'registered clients', '#7c3aed', '#f5f3ff', 'bi-people-fill'),
+    ('Completed Today', stats.completed, 'services done', '#0369a1', '#e0f2fe', 'bi-check2-circle'),
+    ('Low Stock Items', stats.low_stock, 'need restocking', '#dc2626', '#fff1f1', 'bi-exclamation-triangle-fill'),
+    ('Staff Members', stats.total_staff, 'team members', '#b45309', '#fffbeb', 'bi-person-badge-fill'),
+    ('Total Appointments', stats.total_appts, 'all time', '#4f46e5', '#eef2ff', 'bi-calendar-check-fill'),
+  ] %}
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:{{ s[4] }};color:{{ s[3] }}"><i class="bi {{ s[5] }}"></i></div>
+      <div class="stat-value" style="color:{{ s[3] }}">{{ s[1] }}</div>
+      <div class="stat-label">{{ s[0] }}</div>
+      <div class="stat-sub">{{ s[2] }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="belle-table">
+      <div class="d-flex justify-content-between align-items-center p-3 border-bottom" style="border-color:#f0d6e4!important;">
+        <div style="font-family:'Playfair Display',serif;font-style:italic;font-size:16px;">Today's Schedule</div>
+        <a href="{{ url_for('owner_appointments') }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      {% if today_appts %}
+      <table class="table table-hover mb-0">
+        <tbody>
+        {% for a in today_appts %}
+        <tr>
+          <td width="50"><small class="fw-bold text-muted">{{ a.appt_time }}</small></td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="avatar">{{ a.customer.name[0] if a.customer else '?' }}</div>
+              <div><div class="fw-semibold" style="font-size:13px;">{{ a.customer.name if a.customer else 'N/A' }}</div>
+              <div class="text-muted" style="font-size:11px;">{{ a.service.name if a.service else '—' }}</div></div>
+            </div>
+          </td>
+          <td><small class="text-muted">{{ a.staff.name if a.staff else '—' }}</small></td>
+          <td><span class="badge-status status-{{ a.status.replace(' ','-') }}"><span class="dot"></span>{{ a.status }}</span></td>
+          <td class="text-end fw-bold" style="color:#6b2d4e;font-size:13px;">₹{{ '{:,.0f}'.format(a.amount or 0) }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="text-center py-5 text-muted"><i class="bi bi-calendar-x fs-2 d-block mb-2 opacity-50"></i>No appointments today</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="belle-table mb-3">
+      <div class="p-3 border-bottom" style="border-color:#f0d6e4!important;font-family:'Playfair Display',serif;font-style:italic;font-size:16px;">Staff On Duty</div>
+      {% for s in staff_list %}
+      <div class="d-flex align-items-center gap-3 p-3 border-bottom" style="border-color:#faf0f3!important;">
+        <div class="avatar" style="background:{{ 'linear-gradient(135deg,#c9a8b3,#6b2d4e)' if s.is_available else 'linear-gradient(135deg,#d1d5db,#9ca3af)' }};color:#fff;">{{ s.name[0] }}</div>
+        <div class="flex-grow-1"><div class="fw-semibold" style="font-size:13px;">{{ s.name }}</div><div class="text-muted" style="font-size:11px;">{{ s.role }}</div></div>
+        <span class="badge-status {{ 'status-completed' if s.is_available else 'status-cancelled' }}" style="font-size:10px;">
+          <span class="dot"></span>{{ 'Available' if s.is_available else 'Busy' }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="belle-table">
+      <div class="p-3 border-bottom" style="border-color:#f0d6e4!important;font-family:'Playfair Display',serif;font-style:italic;font-size:16px;">Latest Reviews</div>
+      {% for r in recent_reviews %}
+      <div class="p-3 border-bottom" style="border-color:#faf0f3!important;">
+        <div class="d-flex justify-content-between align-items-start mb-1">
+          <div class="fw-semibold" style="font-size:13px;">{{ r.cname }}</div>
+          <div style="color:#f59e0b;font-size:12px;">{{ '★' * r.rating }}{{ '☆' * (5-r.rating) }}</div>
+        </div>
+        <div class="text-muted" style="font-size:11px;">{{ r.sname }}</div>
+        <div style="font-size:12px;color:#5a3d50;margin-top:4px;font-style:italic;">"{{ r.comment[:60] }}{% if r.comment|length > 60 %}…{% endif %}"</div>
+      </div>
+      {% else %}
+      <div class="text-center py-4 text-muted" style="font-size:13px;">No reviews yet</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

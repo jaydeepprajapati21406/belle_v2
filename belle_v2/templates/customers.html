@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Customers{% endblock %}
+{% block page_title %}Customers{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <div class="section-title">Customers</div>
+    <div class="section-sub">{{ customers|length }} registered clients</div>
+  </div>
+  <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addCustomerModal">
+    <i class="bi bi-person-plus me-1"></i> Add Customer
+  </button>
+</div>
+
+<div class="belle-table">
+  <table class="table table-hover mb-0">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Customer</th>
+        <th>Phone</th>
+        <th>Email</th>
+        <th>Total Visits</th>
+        <th>Member Since</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in customers %}
+      <tr>
+        <td class="text-muted" style="font-size:12px;">#{{ c.id }}</td>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="avatar">{{ c.name[0] }}</div>
+            <div class="fw-semibold" style="font-size:13px;">{{ c.name }}</div>
+          </div>
+        </td>
+        <td style="font-size:13px;">{{ c.phone or '—' }}</td>
+        <td style="font-size:13px;">{{ c.email or '—' }}</td>
+        <td>
+          <span class="badge-status status-confirmed">
+            <span class="dot"></span>{{ c.appointments|length }} visits
+          </span>
+        </td>
+        <td style="font-size:12px; color:var(--text-muted);">{{ c.created_at[:10] if c.created_at else '' }}</td>
+        <td>
+          <form method="post" action="/customers/delete/{{ c.id }}" id="del-cust-{{ c.id }}">
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmDelete('del-cust-{{ c.id }}')">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center py-5 text-muted">No customers yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Add Customer Modal -->
+<div class="modal fade" id="addCustomerModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-person-heart me-2"></i>Add New Customer</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{{ url_for('add_customer') }}">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Full Name *</label><input class="form-control" name="name" required></div>
+            <div class="col-md-6"><label class="form-label">Phone *</label><input class="form-control" name="phone" required></div>
+            <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" name="email" type="email"></div>
+            <div class="col-md-6"><label class="form-label">Address</label><input class="form-control" name="address"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-primary">Add Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

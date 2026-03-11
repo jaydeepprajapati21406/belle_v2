@@ -1,0 +1,27 @@
+{% extends "owner/base.html" %}
+{% block title %}Customers{% endblock %}
+{% block page_title %}Customer Management{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div><div class="section-title">Customers</div><div class="section-sub">{{ customers|length }} registered clients</div></div>
+</div>
+<div class="belle-table">
+  <table class="table table-hover mb-0">
+    <thead><tr><th>#</th><th>Customer</th><th>Phone</th><th>Email</th><th>Total Visits</th><th>Registered</th></tr></thead>
+    <tbody>
+    {% for c in customers %}
+    <tr>
+      <td class="text-muted" style="font-size:12px;">#{{ c.id }}</td>
+      <td><div class="d-flex align-items-center gap-2"><div class="avatar">{{ c.name[0] }}</div><span class="fw-semibold" style="font-size:13px;">{{ c.name }}</span></div></td>
+      <td style="font-size:13px;">{{ c.phone or '—' }}</td>
+      <td style="font-size:13px;">{{ c.email or '—' }}</td>
+      <td><span class="badge-status status-confirmed"><span class="dot"></span>{{ c.visit_count }} visits</span></td>
+      <td style="font-size:12px;color:#9b7d8a;">{{ c.created_at[:10] if c.created_at else '—' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="text-center py-5 text-muted">No customers yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

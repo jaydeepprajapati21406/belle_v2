@@ -1,0 +1,64 @@
+{% extends "customer/base.html" %}
+{% block title %}My Bookings{% endblock %}
+{% block content %}
+<div style="background:linear-gradient(135deg,#2d1f2d,#6b2d4e);padding:40px 32px;text-align:center;color:#fff;">
+  <div style="font-family:'Playfair Display',serif;font-size:28px;font-style:italic;margin-bottom:8px;">My Bookings</div>
+  <p style="opacity:.8;font-size:14px;">Track all your appointments</p>
+</div>
+<div class="container py-5">
+  {% if not appts %}
+  <div class="text-center py-5">
+    <div style="font-size:64px;margin-bottom:16px;">📅</div>
+    <div style="font-family:'Playfair Display',serif;font-size:22px;font-style:italic;margin-bottom:8px;">No bookings yet</div>
+    <p class="text-muted mb-4">Book your first appointment and treat yourself!</p>
+    <a href="{{ url_for('customer_book') }}" class="btn btn-primary px-5 py-2">Book Now</a>
+  </div>
+  {% else %}
+  <div class="row g-3">
+    {% for a in appts %}
+    <div class="col-12">
+      <div class="card border-0" style="border-radius:16px;border:1px solid #f0d6e4!important;box-shadow:0 2px 12px rgba(107,45,78,.06);overflow:hidden;">
+        <div class="card-body p-0">
+          <div class="d-flex align-items-stretch">
+            <div style="width:6px;background:{% if a.status=='completed' %}#10b981{% elif a.status=='cancelled' %}#ef4444{% elif a.status=='in-progress' %}#f59e0b{% elif a.status=='confirmed' %}#3b82f6{% else %}#6366f1{% endif %};flex-shrink:0;"></div>
+            <div class="p-4 flex-grow-1">
+              <div class="row align-items-center g-3">
+                <div class="col-md-3">
+                  <div style="font-size:15px;font-weight:700;">{{ a.service.name if a.service else '—' }}</div>
+                  <div class="text-muted" style="font-size:12px;">with {{ a.staff.name if a.staff else '—' }}</div>
+                </div>
+                <div class="col-md-2">
+                  <div style="font-size:13px;font-weight:600;"><i class="bi bi-calendar3 me-1 text-muted"></i>{{ a.appt_date }}</div>
+                  <div style="font-size:12px;color:#9b7d8a;"><i class="bi bi-clock me-1"></i>{{ a.appt_time }}</div>
+                </div>
+                <div class="col-md-2">
+                  <div style="font-size:20px;font-weight:300;color:#6b2d4e;">₹{{ '{:,.0f}'.format(a.amount or 0) }}</div>
+                </div>
+                <div class="col-md-3">
+                  <span class="badge-status status-{{ a.status.replace(' ','-') }}"><span class="dot"></span>{{ a.status|capitalize }}</span>
+                </div>
+                <div class="col-md-2 text-md-end">
+                  {% if a.status in ['pending','confirmed'] %}
+                  <form method="post" action="{{ url_for('customer_cancel_appointment', id=a.id) }}" id="cxl{{ a.id }}">
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="if(confirm('Cancel this appointment?')) document.getElementById('cxl{{ a.id }}').submit()">
+                      <i class="bi bi-x-circle me-1"></i>Cancel
+                    </button>
+                  </form>
+                  {% elif a.status=='completed' %}
+                  <span class="text-muted" style="font-size:12px;"><i class="bi bi-check-circle-fill text-success me-1"></i>Completed</span>
+                  {% endif %}
+                </div>
+              </div>
+              {% if a.notes %}
+              <div class="mt-2" style="font-size:12px;color:#9b7d8a;"><i class="bi bi-chat-text me-1"></i>{{ a.notes }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

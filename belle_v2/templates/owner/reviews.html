@@ -1,0 +1,24 @@
+{% extends "owner/base.html" %}
+{% block title %}Reviews{% endblock %}
+{% block page_title %}Customer Reviews{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div><div class="section-title">Customer Reviews</div><div class="section-sub">{{ reviews|length }} reviews · Avg: ★ {{ avg_rating }}</div></div>
+</div>
+<div class="row g-3">
+  {% for r in reviews %}
+  <div class="col-md-6 col-lg-4">
+    <div class="review-card h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div class="d-flex align-items-center gap-2"><div class="avatar">{{ r.cname[0] }}</div><div><div class="fw-semibold" style="font-size:13px;">{{ r.cname }}</div><div class="text-muted" style="font-size:11px;">{{ r.sname }}</div></div></div>
+        <div class="stars">{{ '★' * r.rating }}{{ '☆' * (5-r.rating) }}</div>
+      </div>
+      <p style="font-size:13px;color:#5a3d50;font-style:italic;">"{{ r.comment }}"</p>
+      <div class="text-muted mt-2" style="font-size:11px;">{{ r.created_at[:10] if r.created_at else '' }}</div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center py-5 text-muted"><i class="bi bi-star fs-2 d-block mb-2 opacity-50"></i>No reviews yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}

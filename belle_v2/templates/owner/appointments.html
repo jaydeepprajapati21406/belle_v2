@@ -1,0 +1,104 @@
+{% extends "owner/base.html" %}
+{% block title %}Appointments{% endblock %}
+{% block page_title %}Appointments{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <div><div class="section-title">All Appointments</div><div class="section-sub">{{ appts|length }} records</div></div>
+  <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#bookModal"><i class="bi bi-plus-lg me-1"></i>New Appointment</button>
+</div>
+<div class="card border-0 shadow-sm mb-4" style="border-radius:14px;">
+  <div class="card-body py-3">
+    <form class="row g-2 align-items-center" method="get">
+      <div class="col-md-3"><div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span><input class="form-control" name="search" placeholder="Search client…" value="{{ search }}"></div></div>
+      <div class="col-md-2"><select class="form-select" name="status" onchange="this.form.submit()"><option value="">All Status</option>{% for s in ['pending','confirmed','in-progress','completed','cancelled'] %}<option value="{{ s }}" {{ 'selected' if status_filter==s }}>{{ s|capitalize }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><input class="form-control" type="date" name="date" value="{{ date_filter }}" onchange="this.form.submit()"></div>
+      <div class="col-auto"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button><a href="{{ url_for('owner_appointments') }}" class="btn btn-outline-secondary ms-1">Clear</a></div>
+    </form>
+  </div>
+</div>
+<div class="belle-table">
+  <table class="table table-hover mb-0">
+    <thead><tr>
+      <th>#</th><th>Client</th><th>Service</th><th>Staff</th><th>Date & Time</th><th>Amount</th><th>Status</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+    {% for a in appts %}
+    <tr>
+      <td class="text-muted" style="font-size:12px;">#{{ a.id }}</td>
+      <td>
+        <div class="d-flex align-items-center gap-2">
+          <div class="avatar">{{ a.customer.name[0] if a.customer else '?' }}</div>
+          <div><div class="fw-semibold" style="font-size:13px;">{{ a.customer.name if a.customer else 'N/A' }}</div>
+          <div class="text-muted" style="font-size:11px;">{{ a.customer.phone if a.customer else '' }}</div></div>
+        </div>
+      </td>
+      <td style="font-size:13px;">{{ a.service.name if a.service else '—' }}</td>
+      <td style="font-size:13px;">{{ a.staff.name if a.staff else '—' }}</td>
+      <td><div style="font-size:13px;font-weight:500;">{{ a.appt_date }}</div><div class="text-muted" style="font-size:11px;">{{ a.appt_time }}</div></td>
+      <td><span style="font-size:14px;font-weight:700;color:#6b2d4e;">₹{{ '{:,.0f}'.format(a.amount or 0) }}</span></td>
+      <td><span class="badge-status status-{{ a.status.replace(' ','-') }}"><span class="dot"></span>{{ a.status }}</span></td>
+      <td>
+        <div class="d-flex gap-1 flex-wrap">
+          {% if a.status=='pending' %}
+          <form method="post" action="/owner/appointments/status/{{ a.id }}"><input type="hidden" name="status" value="confirmed"><button class="btn btn-sm btn-outline-primary" title="Confirm"><i class="bi bi-check-lg"></i></button></form>
+          {% elif a.status=='confirmed' %}
+          <form method="post" action="/owner/appointments/status/{{ a.id }}"><input type="hidden" name="status" value="in-progress"><button class="btn btn-sm" style="background:#fef3c7;color:#b45309;border:1px solid #fed7aa;" title="Start"><i class="bi bi-lightning-fill"></i></button></form>
+          {% elif a.status=='in-progress' %}
+          <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#completeModal{{ a.id }}" title="Complete"><i class="bi bi-check2-all"></i></button>
+          <div class="modal fade" id="completeModal{{ a.id }}" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Complete & Invoice</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form method="post" action="/owner/appointments/status/{{ a.id }}"><input type="hidden" name="status" value="completed">
+            <div class="modal-body">
+              <div style="background:#fdf6f9;border-radius:12px;padding:18px;margin-bottom:16px;">
+                <div class="d-flex justify-content-between py-2 border-bottom" style="font-size:13px;border-color:#f0d6e4!important;"><span class="text-muted">Client</span><span class="fw-bold">{{ a.customer.name if a.customer else 'N/A' }}</span></div>
+                <div class="d-flex justify-content-between py-2 border-bottom" style="font-size:13px;border-color:#f0d6e4!important;"><span class="text-muted">Service</span><span class="fw-bold">{{ a.service.name if a.service else '—' }}</span></div>
+                <div class="d-flex justify-content-between py-2 border-bottom" style="font-size:13px;border-color:#f0d6e4!important;"><span class="text-muted">Staff</span><span class="fw-bold">{{ a.staff.name if a.staff else '—' }}</span></div>
+                <div class="d-flex justify-content-between pt-3"><span class="fw-bold fs-6">Total</span><span style="font-size:24px;font-weight:300;color:#6b2d4e;">₹{{ '{:,.0f}'.format(a.amount or 0) }}</span></div>
+              </div>
+              <label class="form-label">Payment Method</label>
+              <select class="form-select" name="method"><option value="cash">💵 Cash</option><option value="card">💳 Card</option><option value="upi">📱 UPI</option></select>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary"><i class="bi bi-check2-all me-1"></i>Mark Paid & Complete</button></div>
+            </form>
+          </div></div></div>
+          {% endif %}
+          {% if a.status not in ['completed','cancelled'] %}
+          <form method="post" action="/owner/appointments/status/{{ a.id }}"><input type="hidden" name="status" value="cancelled"><button class="btn btn-sm btn-outline-danger" title="Cancel"><i class="bi bi-x-lg"></i></button></form>
+          {% endif %}
+          <form method="post" action="/owner/appointments/delete/{{ a.id }}" id="del-{{ a.id }}">
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="confirmDelete('del-{{ a.id }}')"><i class="bi bi-trash3"></i></button>
+          </form>
+        </div>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" class="text-center py-5 text-muted">No appointments found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Book Modal -->
+<div class="modal fade" id="bookModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title"><i class="bi bi-calendar-plus me-2"></i>Book Appointment</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <form method="post" action="{{ url_for('owner_add_appointment') }}">
+  <div class="modal-body"><div class="row g-3">
+    <div class="col-md-6"><label class="form-label">Phone (auto-fill if existing)</label><input id="phoneInput" class="form-control" name="phone" placeholder="Auto-lookup existing client"></div>
+    <div class="col-md-6"><label class="form-label">Client Name *</label><input id="clientName" class="form-control" name="client_name" required></div>
+    <div class="col-md-6"><label class="form-label">Email</label><input id="clientEmail" class="form-control" name="email" type="email"></div>
+    <div class="col-md-6"><label class="form-label">Service *</label>
+      <select class="form-select" name="service_id" required><option value="">Choose…</option>
+        {% for s in services %}<option value="{{ s.id }}">{{ s.name }} — ₹{{ '{:,.0f}'.format(s.price) }}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-6"><label class="form-label">Assign Staff *</label>
+      <select class="form-select" name="staff_id" required><option value="">Choose…</option>
+        {% for s in staff %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-3"><label class="form-label">Date *</label><input class="form-control" type="date" name="appt_date" required></div>
+    <div class="col-md-3"><label class="form-label">Time *</label><input class="form-control" type="time" name="appt_time" required></div>
+    <div class="col-12"><label class="form-label">Notes</label><textarea class="form-control" name="notes" rows="2"></textarea></div>
+  </div></div>
+  <div class="modal-footer"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary"><i class="bi bi-calendar-check me-1"></i>Book</button></div>
+  </form>
+</div></div></div>
+{% endblock %}

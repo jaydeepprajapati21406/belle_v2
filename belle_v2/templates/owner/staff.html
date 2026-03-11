@@ -1,0 +1,38 @@
+{% extends "owner/base.html" %}
+{% block title %}Staff{% endblock %}
+{% block page_title %}Staff Management{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div><div class="section-title">Our Team</div><div class="section-sub">{{ staff_list|length }} members</div></div>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStaffModal"><i class="bi bi-person-plus me-1"></i>Add Staff</button>
+</div>
+<div class="row g-3">
+{% for s in staff_list %}
+<div class="col-sm-6 col-lg-4 col-xl-3">
+  <div class="staff-card">
+    <div class="avatar avatar-lg mx-auto mb-3" style="background:{{ 'linear-gradient(135deg,#c9a8b3,#6b2d4e)' if s.is_available else 'linear-gradient(135deg,#d1d5db,#9ca3af)' }};color:#fff;font-size:22px;">{{ s.name[0] }}</div>
+    <div class="fw-bold" style="font-size:15px;">{{ s.name }}</div>
+    <div class="text-muted mb-2" style="font-size:12px;">{{ s.role }}</div>
+    <div style="color:#f59e0b;font-size:13px;margin-bottom:8px;">★ {{ s.rating }}</div>
+    {% if s.phone %}<div class="text-muted mb-3" style="font-size:12px;"><i class="bi bi-telephone me-1"></i>{{ s.phone }}</div>{% endif %}
+    <span class="badge-status {{ 'status-completed' if s.is_available else 'status-cancelled' }} mb-3 d-inline-flex"><span class="dot"></span>{{ 'Available' if s.is_available else 'Busy' }}</span>
+    <div class="d-flex gap-2 mt-2">
+      <form method="post" action="/owner/staff/toggle/{{ s.id }}" class="flex-grow-1"><button class="btn btn-sm w-100 {{ 'btn-outline-danger' if s.is_available else 'btn-outline-success' }}">{{ 'Set Busy' if s.is_available else 'Set Available' }}</button></form>
+      <form method="post" action="/owner/staff/delete/{{ s.id }}" id="dstf{{ s.id }}"><button type="button" class="btn btn-sm btn-outline-secondary" onclick="confirmDelete('dstf{{ s.id }}')"><i class="bi bi-trash3"></i></button></form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+</div>
+<div class="modal fade" id="addStaffModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title">Add Staff</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <form method="post" action="{{ url_for('owner_add_staff') }}"><div class="modal-body"><div class="row g-3">
+    <div class="col-md-6"><label class="form-label">Name *</label><input class="form-control" name="name" required></div>
+    <div class="col-md-6"><label class="form-label">Role</label><select class="form-select" name="role"><option>Senior Stylist</option><option>Junior Stylist</option><option>Skin Specialist</option><option>Nail Artist</option><option>Makeup Artist</option><option>Waxing Expert</option></select></div>
+    <div class="col-md-6"><label class="form-label">Phone *</label><input class="form-control" name="phone" required></div>
+    <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" name="email" type="email"></div>
+  </div></div>
+  <div class="modal-footer"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Add Staff</button></div>
+  </form>
+</div></div></div>
+{% endblock %}

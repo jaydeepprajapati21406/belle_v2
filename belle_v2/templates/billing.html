@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Billing{% endblock %}
+{% block page_title %}Billing & Payments{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <div class="section-title">Billing & Payments</div>
+    <div class="section-sub">Revenue tracking and payment records</div>
+  </div>
+</div>
+
+<!-- Revenue Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#d1fae5;color:#065f46"><i class="bi bi-graph-up-arrow"></i></div>
+      <div class="stat-value" style="color:#10b981">₹{{ "{:,.0f}".format(today_rev) }}</div>
+      <div class="stat-label">Today's Revenue</div>
+      <div class="stat-sub">paid appointments today</div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fef3c7;color:#b45309"><i class="bi bi-hourglass-split"></i></div>
+      <div class="stat-value" style="color:#f59e0b">₹{{ "{:,.0f}".format(pending_amount) }}</div>
+      <div class="stat-label">Pending Payments</div>
+      <div class="stat-sub">unpaid or in-progress</div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fdf0f5;color:var(--pink-dark)"><i class="bi bi-gem"></i></div>
+      <div class="stat-value" style="color:var(--pink-dark)">₹{{ "{:,.0f}".format(total_revenue) }}</div>
+      <div class="stat-label">Total Revenue</div>
+      <div class="stat-sub">all time collected</div>
+    </div>
+  </div>
+</div>
+
+<!-- Payment Records -->
+<div class="belle-table">
+  <div class="p-3 border-bottom" style="border-color:#f0d6e4!important;">
+    <div style="font-family:'Playfair Display',serif;font-style:italic;font-size:16px;">Payment Records</div>
+  </div>
+  <table class="table table-hover mb-0">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Client</th>
+        <th>Service</th>
+        <th>Method</th>
+        <th>Amount</th>
+        <th>Date & Time</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in payments %}
+      <tr>
+        <td class="text-muted" style="font-size:12px;">#{{ p.id }}</td>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="avatar">{{ p.appointment.customer.name[0] if p.appointment and p.appointment.customer else '?' }}</div>
+            <div class="fw-semibold" style="font-size:13px;">
+              {{ p.appointment.customer.name if p.appointment and p.appointment.customer else 'N/A' }}
+            </div>
+          </div>
+        </td>
+        <td style="font-size:13px;">{{ p.appointment.service.name if p.appointment and p.appointment.service else '—' }}</td>
+        <td>
+          {% if p.method == 'cash' %}
+          <span class="badge" style="background:#fef3c7;color:#92400e;">💵 Cash</span>
+          {% elif p.method == 'card' %}
+          <span class="badge" style="background:#dbeafe;color:#1e40af;">💳 Card</span>
+          {% else %}
+          <span class="badge" style="background:#d1fae5;color:#065f46;">📱 UPI</span>
+          {% endif %}
+        </td>
+        <td><span style="font-size:16px;font-weight:300;color:var(--pink-dark)">₹{{ "{:,.0f}".format(p.amount or 0) }}</span></td>
+        <td style="font-size:12px;color:var(--text-muted);">
+          {{ p.paid_at[:16] if p.paid_at else '—' }}
+        </td>
+        <td>
+          <span class="badge-status {{ 'status-completed' if p.status == 'paid' else 'status-pending' }}">
+            <span class="dot"></span>{{ p.status|capitalize }}
+          </span>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center py-5 text-muted">
+        <i class="bi bi-receipt fs-2 d-block mb-2 opacity-50"></i>
+        No payment records yet.
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

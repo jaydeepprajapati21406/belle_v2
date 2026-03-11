@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <div class="section-title">Welcome back ✦</div>
+    <div class="section-sub">Here's your salon overview for today</div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fdf0f5; color:var(--pink-dark)"><i class="bi bi-calendar3-fill"></i></div>
+      <div class="stat-value" style="color:var(--pink-dark)">{{ today_appts|length }}</div>
+      <div class="stat-label">Today's Appointments</div>
+      <div class="stat-sub">{{ pending }} pending confirmation</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fef3c7; color:#b45309"><i class="bi bi-lightning-charge-fill"></i></div>
+      <div class="stat-value" style="color:#f59e0b">{{ today_appts|selectattr('status','equalto','in-progress')|list|length }}</div>
+      <div class="stat-label">In Progress</div>
+      <div class="stat-sub">currently being served</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#d1fae5; color:#065f46"><i class="bi bi-currency-rupee"></i></div>
+      <div class="stat-value" style="color:#10b981">₹{{ "{:,.0f}".format(revenue) }}</div>
+      <div class="stat-label">Total Revenue</div>
+      <div class="stat-sub">from completed payments</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fee2e2; color:#991b1b"><i class="bi bi-exclamation-triangle-fill"></i></div>
+      <div class="stat-value" style="color:#ef4444">{{ low_stock }}</div>
+      <div class="stat-label">Low Stock Alerts</div>
+      <div class="stat-sub">items need restocking</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Today's Schedule -->
+  <div class="col-lg-7">
+    <div class="belle-table">
+      <div class="d-flex justify-content-between align-items-center p-3 border-bottom" style="border-color:#f0d6e4 !important;">
+        <div style="font-family:'Playfair Display',serif; font-style:italic; font-size:16px;">Today's Schedule</div>
+        <a href="{{ url_for('appointments') }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      {% if today_appts %}
+      <table class="table table-hover mb-0">
+        <tbody>
+          {% for a in today_appts %}
+          <tr>
+            <td width="60">
+              <small class="text-muted fw-semibold">{{ a.appt_time }}</small>
+            </td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="avatar">{{ a.customer.name[0] if a.customer else '?' }}</div>
+                <div>
+                  <div class="fw-semibold" style="font-size:13px;">{{ a.customer.name if a.customer else 'N/A' }}</div>
+                  <div class="text-muted" style="font-size:11px;">{{ a.service.name if a.service else '—' }}</div>
+                </div>
+              </div>
+            </td>
+            <td><small class="text-muted">{{ a.staff.name if a.staff else '—' }}</small></td>
+            <td>
+              <span class="badge-status status-{{ a.status.replace(' ','-') }}">
+                <span class="dot"></span>{{ a.status }}
+              </span>
+            </td>
+            <td class="text-end fw-semibold" style="color:var(--pink-dark)">₹{{ "{:,.0f}".format(a.amount or 0) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-calendar-x fs-2 d-block mb-2 opacity-50"></i>
+        No appointments today
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Staff Availability -->
+  <div class="col-lg-5">
+    <div class="belle-table h-100">
+      <div class="p-3 border-bottom" style="border-color:#f0d6e4 !important;">
+        <div style="font-family:'Playfair Display',serif; font-style:italic; font-size:16px;">Staff Availability</div>
+      </div>
+      {% for s in staff_list %}
+      <div class="d-flex align-items-center gap-3 p-3 border-bottom" style="border-color:#faf0f3 !important;">
+        <div class="avatar {{ '' if s.is_available else 'opacity-50' }}">{{ s.name[0] }}</div>
+        <div class="flex-grow-1">
+          <div class="fw-semibold" style="font-size:13px;">{{ s.name }}</div>
+          <div class="text-muted" style="font-size:11px;">{{ s.role }}</div>
+        </div>
+        <div class="text-end">
+          <div style="font-size:12px; color:#f59e0b;">★ {{ s.rating }}</div>
+          <span class="badge-status {{ 'status-completed' if s.is_available else 'status-cancelled' }}" style="font-size:10px;">
+            <span class="dot"></span>{{ 'Available' if s.is_available else 'Busy' }}
+          </span>
+        </div>
+      </div>
+      {% endfor %}
+      <div class="p-3 text-center">
+        <a href="{{ url_for('staff') }}" class="btn btn-sm btn-outline-primary w-100">Manage Staff</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

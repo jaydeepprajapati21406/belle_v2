@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Inventory{% endblock %}
+{% block page_title %}Inventory{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <div class="section-title">Inventory</div>
+    <div class="section-sub">{{ items|length }} items tracked</div>
+  </div>
+  <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addItemModal">
+    <i class="bi bi-plus-lg me-1"></i> Add Item
+  </button>
+</div>
+
+{% if low_items %}
+<div class="low-stock-alert mb-4">
+  <span style="font-size:22px;">⚠️</span>
+  <div>
+    <div class="fw-bold" style="color:#92400e; font-size:13px;">Low Stock Alert</div>
+    <div style="color:#b45309; font-size:12px;">
+      {{ low_items|map(attribute='name')|join(', ') }} — needs restocking
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="belle-table">
+  <table class="table table-hover mb-0">
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Category</th>
+        <th>Current Stock</th>
+        <th>Min Required</th>
+        <th>Cost Price</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      {% set is_low = item.stock < item.min_stock %}
+      <tr>
+        <td>
+          <div class="fw-semibold" style="font-size:13px;">{{ item.name }}</div>
+        </td>
+        <td>
+          <span class="badge" style="background:#fdf0f5;color:var(--pink-dark);font-size:11px;font-weight:600;">{{ item.category }}</span>
+        </td>
+        <td>
+          <span style="font-size:20px; font-weight:300; color:{{ '#ef4444' if is_low else '#2d1f2d' }}">{{ item.stock }}</span>
+          <span class="text-muted" style="font-size:11px; margin-left:4px;">{{ item.unit }}</span>
+        </td>
+        <td style="font-size:13px; color:var(--text-muted);">{{ item.min_stock }} {{ item.unit }}</td>
+        <td style="font-size:13px;">₹{{ "{:,.0f}".format(item.cost_price or 0) }}</td>
+        <td>
+          <span class="badge-status {{ 'status-cancelled' if is_low else 'status-completed' }}">
+            <span class="dot"></span>{{ '⚠ Low Stock' if is_low else '✓ Sufficient' }}
+          </span>
+        </td>
+        <td>
+          <div class="d-flex gap-1">
+            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#updateModal{{ item.id }}" title="Update Stock">
+              <i class="bi bi-arrow-repeat"></i>
+            </button>
+            <form method="post" action="/inventory/delete/{{ item.id }}" id="del-inv-{{ item.id }}">
+              <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmDelete('del-inv-{{ item.id }}')">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      <!-- Update Stock Modal -->
+      <div class="modal fade" id="updateModal{{ item.id }}" tabindex="-1">
+        <div class="modal-dialog modal-sm">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h6 class="modal-title">Update: {{ item.name }}</h6>
+              <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="/inventory/update/{{ item.id }}">
+              <div class="modal-body">
+                <div class="mb-3">
+                  <label class="form-label">Current Stock ({{ item.unit }})</label>
+                  <input class="form-control" type="number" name="stock" value="{{ item.stock }}" min="0">
+                </div>
+                <div>
+                  <label class="form-label">Minimum Required</label>
+                  <input class="form-control" type="number" name="min_stock" value="{{ item.min_stock }}" min="0">
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button class="btn btn-primary btn-sm w-100">Update Stock</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <tr><td colspan="7" class="text-center py-5 text-muted">No inventory items found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Add Item Modal -->
+<div class="modal fade" id="addItemModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-box-seam me-2"></i>Add Inventory Item</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{{ url_for('add_inventory') }}">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12"><label class="form-label">Item Name *</label><input class="form-control" name="name" required></div>
+            <div class="col-md-6"><label class="form-label">Category</label>
+              <select class="form-select" name="category">
+                {% for c in ['Hair','Skin','Nails','Waxing','Brows','Makeup','General'] %}
+                <option>{{ c }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6"><label class="form-label">Unit</label>
+              <select class="form-select" name="unit">
+                <option>pcs</option><option>bottles</option><option>packs</option>
+                <option>rolls</option><option>tubes</option><option>sets</option>
+              </select>
+            </div>
+            <div class="col-md-4"><label class="form-label">Current Stock</label><input class="form-control" type="number" name="stock" value="0" min="0"></div>
+            <div class="col-md-4"><label class="form-label">Min Required</label><input class="form-control" type="number" name="min_stock" value="5" min="0"></div>
+            <div class="col-md-4"><label class="form-label">Cost Price (₹)</label><input class="form-control" type="number" name="cost_price" value="0" min="0"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-primary">Add Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

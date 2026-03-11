@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Services{% endblock %}
+{% block page_title %}Services{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <div class="section-title">Services Menu</div>
+    <div class="section-sub">{{ services|length }} services offered</div>
+  </div>
+  <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addServiceModal">
+    <i class="bi bi-plus-lg me-1"></i> Add Service
+  </button>
+</div>
+
+{% for cat in ['Hair','Skin','Nails','Waxing','Brows','Makeup'] %}
+{% set cat_services = services|selectattr('category','equalto',cat)|list %}
+{% if cat_services %}
+<div class="mb-4">
+  <div class="cat-label">✦ {{ cat }}</div>
+  <div class="row g-3">
+    {% for s in cat_services %}
+    <div class="col-sm-6 col-lg-4 col-xl-3">
+      <div class="service-card h-100">
+        <div class="service-name">{{ s.name }}</div>
+        <div class="service-duration mb-2"><i class="bi bi-clock me-1"></i>{{ s.duration }} min</div>
+        <div class="service-price mb-3">₹{{ "{:,.0f}".format(s.price) }}</div>
+        {% if s.description %}
+        <div class="text-muted mb-3" style="font-size:12px;">{{ s.description }}</div>
+        {% endif %}
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-primary flex-grow-1"
+            data-bs-toggle="modal" data-bs-target="#editServiceModal{{ s.id }}">
+            <i class="bi bi-pencil me-1"></i>Edit
+          </button>
+          <form method="post" action="/services/delete/{{ s.id }}" id="del-svc-{{ s.id }}">
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmDelete('del-svc-{{ s.id }}')">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+      <!-- Edit Modal -->
+      <div class="modal fade" id="editServiceModal{{ s.id }}" tabindex="-1">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">Edit Service</h5>
+              <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="/services/edit/{{ s.id }}">
+              <div class="modal-body">
+                <div class="row g-3">
+                  <div class="col-12"><label class="form-label">Service Name *</label><input class="form-control" name="name" value="{{ s.name }}" required></div>
+                  <div class="col-md-6"><label class="form-label">Category</label>
+                    <select class="form-select" name="category">
+                      {% for c in ['Hair','Skin','Nails','Waxing','Brows','Makeup'] %}
+                      <option value="{{ c }}" {{ 'selected' if c == s.category }}>{{ c }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="col-md-3"><label class="form-label">Duration (min)</label><input class="form-control" type="number" name="duration" value="{{ s.duration }}"></div>
+                  <div class="col-md-3"><label class="form-label">Price (₹)</label><input class="form-control" type="number" name="price" value="{{ s.price }}"></div>
+                  <div class="col-12"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="2">{{ s.description }}</textarea></div>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary">Save Changes</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+
+<!-- Add Service Modal -->
+<div class="modal fade" id="addServiceModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-scissors me-2"></i>Add New Service</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{{ url_for('add_service') }}">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12"><label class="form-label">Service Name *</label><input class="form-control" name="name" required placeholder="e.g. Deep Conditioning"></div>
+            <div class="col-md-6"><label class="form-label">Category</label>
+              <select class="form-select" name="category">
+                {% for c in ['Hair','Skin','Nails','Waxing','Brows','Makeup'] %}
+                <option value="{{ c }}">{{ c }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3"><label class="form-label">Duration (min)</label><input class="form-control" type="number" name="duration" value="30" min="5"></div>
+            <div class="col-md-3"><label class="form-label">Price (₹) *</label><input class="form-control" type="number" name="price" required min="0"></div>
+            <div class="col-12"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="2" placeholder="Brief description..."></textarea></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Service</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
